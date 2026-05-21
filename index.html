@@ -28,6 +28,12 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .header-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
 .app-title{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-0.3px;}
 .date-label{font-size:11px;color:var(--muted);font-weight:300;text-align:right;line-height:1.6;}
+.date-nav{display:flex;align-items:center;gap:8px;}
+.nav-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);font-family:'DM Sans',sans-serif;transition:all 0.15s;flex-shrink:0;}
+.nav-btn:active{background:var(--border);}
+.nav-btn:disabled{opacity:0.25;cursor:default;}
+.nav-date{font-size:11px;color:var(--muted);font-weight:300;text-align:center;line-height:1.6;min-width:80px;}
+.today-badge{font-size:10px;color:var(--accent);font-weight:500;display:block;}
 .progress-row{display:flex;align-items:center;gap:10px;}
 .progress-bar-wrap{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
 .progress-fill{height:100%;background:var(--accent-mid);border-radius:2px;transition:width 0.4s ease;}
@@ -172,7 +178,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   <div class="header">
     <div class="header-row">
       <div class="app-title">Reset Tracker</div>
-      <div class="date-label" id="date-display"></div>
+      <div class="date-nav">
+        <button class="nav-btn" id="nav-prev" onclick="changeDay(-1)">‹</button>
+        <div class="nav-date" id="date-display"></div>
+        <button class="nav-btn" id="nav-next" onclick="changeDay(1)">›</button>
+      </div>
     </div>
     <div class="progress-row">
       <div class="progress-bar-wrap"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
@@ -588,6 +598,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 <script>
 const ACTIONS = ['chia','daglicht','training','ontbijt','middagmaal','middagwandeling','platwater','avondmaal','ademen','alcohol-tijd','bedtijd'];
 const TODAY = new Date().toISOString().split('T')[0];
+let ACTIVE_DATE = TODAY;
 
 const TRAINING_TIPS = {
   kettlebell: 'Morgen: keuze kettlebell of ochtendwandeling.',
@@ -618,16 +629,40 @@ const MIDDAG_TIPS = {
 };
 
 function getState() {
-  const raw = localStorage.getItem('rst_state_' + TODAY);
-  return raw ? JSON.parse(raw) : { checked:{}, training:null, ontbijt:null, middag:null, restaurant:false, energie:0, slaap:0, alcohol:0, bedtime:null, note:'' };
+  const raw = localStorage.getItem('rst_state_' + ACTIVE_DATE);
+  return raw ? JSON.parse(raw) : { checked:{}, training:null, ontbijt:null, middag:null, middagwandeling:null, restaurant:false, energie:0, slaap:0, alcohol:0, bedtime:null, note:'' };
 }
-function saveState(s) { localStorage.setItem('rst_state_' + TODAY, JSON.stringify(s)); }
+function saveState(s) { localStorage.setItem('rst_state_' + ACTIVE_DATE, JSON.stringify(s)); }
 function getHistory() { const r = localStorage.getItem('rst_history'); return r ? JSON.parse(r) : {}; }
 function saveHistory(h) { localStorage.setItem('rst_history', JSON.stringify(h)); }
 
 function getYesterdayKey() {
-  const d = new Date(); d.setDate(d.getDate() - 1);
+  const d = new Date(ACTIVE_DATE); d.setDate(d.getDate() - 1);
   return d.toISOString().split('T')[0];
+}
+
+function changeDay(delta) {
+  const d = new Date(ACTIVE_DATE);
+  d.setDate(d.getDate() + delta);
+  const newKey = d.toISOString().split('T')[0];
+  if (newKey > TODAY) return;
+  ACTIVE_DATE = newKey;
+  updateDateNav();
+  render();
+}
+
+function updateDateNav() {
+  const d = new Date(ACTIVE_DATE);
+  const isToday = ACTIVE_DATE === TODAY;
+  const label = isToday ? 'Vandaag' : d.toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
+  const sub = isToday ? '' : d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+  const el = document.getElementById('date-display');
+  el.innerHTML = isToday
+    ? `<span class="today-badge">Vandaag</span>${d.toLocaleDateString('nl-BE',{day:'numeric',month:'long'})}`
+    : `<span class="today-badge" style="color:var(--muted)">${d.toLocaleDateString('nl-BE',{weekday:'short'})}</span>${d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}`;
+  document.getElementById('nav-next').disabled = isToday;
+  const sd = document.getElementById('scores-date');
+  if (sd) sd.textContent = d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
 }
 
 function toggleAction(id, hasPicker) {
@@ -831,7 +866,7 @@ function saveDay() {
   s.pct = Math.round((ACTIONS.filter(a=>s.checked[a]).length/ACTIONS.length)*100);
   saveState(s);
   const h = getHistory();
-  h[TODAY] = { pct:s.pct, energie:s.energie, slaap:s.slaap, alcohol:s.alcohol, bedtime:s.bedtime, note:s.note, training:s.training, ontbijt:s.ontbijt, middag:s.middag, middagwandeling:s.middagwandeling };
+  h[ACTIVE_DATE] = { pct:s.pct, energie:s.energie, slaap:s.slaap, alcohol:s.alcohol, bedtime:s.bedtime, note:s.note, training:s.training, ontbijt:s.ontbijt, middag:s.middag, middagwandeling:s.middagwandeling };
   saveHistory(h);
   const btn = document.getElementById('save-btn');
   btn.textContent = 'Opgeslagen ✓'; btn.classList.add('saved');
@@ -920,16 +955,7 @@ function showPage(name) {
   if (name==='history') renderHistory();
 }
 
-function initDate() {
-  const now = new Date();
-  const opts = {weekday:'long',day:'numeric',month:'long'};
-  const label = now.toLocaleDateString('nl-BE',opts);
-  document.getElementById('date-display').textContent = label;
-  const sd = document.getElementById('scores-date');
-  if (sd) sd.textContent = label;
-}
-
-initDate();
+updateDateNav();
 render();
 
 if ('serviceWorker' in navigator) {
