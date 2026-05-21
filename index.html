@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reset Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FDFCFA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reset Tracker">
+<style>
+:root {
+  --bg:#F5F2ED;--surface:#FDFCFA;--border:#E2DDD6;--text:#1A1714;--muted:#8C8580;
+  --accent:#2D5016;--accent-light:#EAF3DE;--accent-mid:#639922;
+  --sleep:#3C3489;--sleep-light:#EEEDFE;
+  --gut:#854F0B;--gut-light:#FAEEDA;
+  --danger:#993C1D;--danger-light:#FAECE7;
+  --info:#185FA5;--info-light:#E6F1FB;
+  --r:14px;--rs:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:84px;font-size:14px;}
+.page{display:none;}.page.active{display:block;}
+
+.header{padding:44px 20px 16px;background:var(--surface);border-bottom:1px solid var(--border);}
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.app-title{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-0.3px;}
+.date-label{font-size:11px;color:var(--muted);font-weight:300;text-align:right;line-height:1.6;}
+.progress-row{display:flex;align-items:center;gap:10px;}
+.progress-bar-wrap{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--accent-mid);border-radius:2px;transition:width 0.4s ease;}
+.progress-pct{font-size:12px;font-weight:500;color:var(--accent-mid);min-width:28px;text-align:right;}
+
+.streak-wrap{display:flex;gap:4px;margin-top:10px;}
+.streak-dot{flex:1;height:3px;border-radius:2px;background:var(--border);}
+.streak-dot.full{background:var(--accent-mid);}
+.streak-dot.partial{background:var(--gut);}
+.streak-label{font-size:10px;color:var(--muted);margin-top:5px;font-weight:300;}
+
+.restaurant-bar{margin:10px 20px 0;background:var(--info-light);border:1px solid #B5D4F4;border-radius:var(--rs);padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.restaurant-bar.on{border-color:#378ADD;}
+.restaurant-bar-text{flex:1;}
+.restaurant-bar-title{font-size:13px;font-weight:500;color:var(--info);}
+.restaurant-bar-sub{font-size:11px;color:#378ADD;font-weight:300;}
+.toggle{width:34px;height:19px;border-radius:10px;background:var(--border);position:relative;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:var(--info);}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:white;transition:left 0.2s;}
+.toggle.on::after{left:17px;}
+
+.restaurant-rules{margin:0 20px;background:var(--info-light);border:1px solid #B5D4F4;border-top:none;border-radius:0 0 var(--rs) var(--rs);padding:10px 14px;display:none;}
+.restaurant-rules.show{display:block;}
+.restaurant-rule{font-size:12px;color:var(--info);font-weight:300;padding:3px 0;display:flex;gap:8px;align-items:center;}
+.restaurant-rule::before{content:'·';font-size:16px;flex-shrink:0;}
+
+.section{padding:16px 20px 0;}
+.section-title{font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+
+.action-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:transform 0.1s;user-select:none;}
+.action-card:active{transform:scale(0.98);}
+.action-card.checked{background:var(--accent-light);border-color:#C0DD97;}
+.action-card.checked.s{background:var(--sleep-light);border-color:#CECBF6;}
+.action-card.checked.g{background:var(--gut-light);border-color:#FAC775;}
+.cb{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;background:white;}
+.action-card.checked .cb{background:var(--accent);border-color:var(--accent);}
+.action-card.checked.s .cb{background:var(--sleep);border-color:var(--sleep);}
+.action-card.checked.g .cb{background:var(--gut);border-color:var(--gut);}
+.ck{opacity:0;transition:opacity 0.15s;color:white;font-size:11px;}
+.action-card.checked .ck{opacity:1;}
+.ai{flex:1;min-width:0;}
+.an{font-size:13px;font-weight:500;margin-bottom:1px;}
+.ad{font-size:11px;color:var(--muted);font-weight:300;line-height:1.4;}
+.abadge{font-size:10px;padding:2px 7px;border-radius:20px;flex-shrink:0;}
+.bm{background:var(--accent-light);color:var(--accent);}
+.bs{background:var(--sleep-light);color:var(--sleep);}
+.bg{background:var(--gut-light);color:var(--gut);}
+
+.training-picker{display:none;background:var(--bg);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r) var(--r);padding:10px;margin-top:-7px;margin-bottom:7px;}
+.training-picker.open{display:block;}
+.tp-title{font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:300;}
+.tp-opts{display:flex;gap:7px;}
+.tp-opt{flex:1;padding:8px 4px;border:1px solid var(--border);border-radius:var(--rs);background:var(--surface);text-align:center;cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
+.tp-opt:active{transform:scale(0.97);}
+.tp-opt.sel{background:var(--accent-light);border-color:#C0DD97;}
+.tp-icon{font-size:18px;margin-bottom:2px;}
+.tp-label{font-size:11px;font-weight:500;color:var(--text);}
+.tp-sub{font-size:10px;color:var(--muted);font-weight:300;}
+.next-tip{margin-top:9px;padding:8px 10px;background:var(--accent-light);border-radius:var(--rs);font-size:11px;color:var(--accent);line-height:1.5;}
+.tp-opt.sel-skip{background:var(--danger-light);border-color:#F0997B;}
+.tp-opt.sel-skip .tp-label{color:var(--danger);}
+.tp-opt.sel-rest{background:var(--info-light);border-color:#B5D4F4;}
+.tp-opt.sel-rest .tp-label{color:var(--info);}
+.meal-tip{margin-top:9px;padding:8px 10px;background:var(--gut-light);border-radius:var(--rs);font-size:11px;color:var(--gut);line-height:1.5;}
+
+.tracker-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:8px;}
+.tl{font-size:11px;color:var(--muted);font-weight:300;margin-bottom:9px;display:block;}
+.score-btns{display:flex;gap:5px;}
+.sb{flex:1;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
+.sb:active{transform:scale(0.95);}
+.sb.a1{background:var(--danger-light);border-color:#F0997B;color:var(--danger);}
+.sb.a2{background:var(--gut-light);border-color:#FAC775;color:var(--gut);}
+.sb.a3{background:#EAF3DE;border-color:#C0DD97;color:#3B6D11;}
+.sb.a4{background:var(--accent-light);border-color:#97C459;color:var(--accent);}
+.sb.a5{background:#E1F5EE;border-color:#5DCAA5;color:#0F6E56;}
+
+.alcohol-row{display:flex;align-items:center;gap:10px;margin-top:4px;}
+.cnt-btn{width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:18px;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;line-height:1;flex-shrink:0;}
+.cnt-val{font-size:22px;font-weight:500;min-width:28px;text-align:center;}
+.cnt-unit{font-size:12px;color:var(--muted);font-weight:300;}
+
+.bedtime-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.bt-btn{flex:1;min-width:52px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.bt-btn.sel{background:var(--sleep-light);border-color:#CECBF6;color:var(--sleep);}
+
+.note-area{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:9px 11px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text);resize:none;height:66px;outline:none;font-weight:300;margin-top:4px;}
+.note-area::placeholder{color:var(--muted);}
+.note-area:focus{border-color:#B4B2A9;}
+
+.save-btn{width:calc(100% - 40px);margin:16px 20px;height:48px;background:var(--accent);color:white;border:none;border-radius:var(--r);font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;}
+.save-btn:active{transform:scale(0.98);}
+.save-btn.saved{background:#0F6E56;}
+
+.ing-group{margin-bottom:16px;}
+.ing-group-title{font-size:11px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.ing-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ing-chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 11px;font-size:12px;color:var(--text);font-weight:300;}
+.ing-chip.protein{border-color:#C0DD97;color:var(--accent);}
+.ing-chip.veg{border-color:#5DCAA5;color:#0F6E56;}
+.ing-chip.carb{border-color:#FAC775;color:var(--gut);}
+.ing-chip.fat{border-color:#CECBF6;color:var(--sleep);}
+.ing-chip.gut{border-color:#F0997B;color:var(--danger);}
+
+.meal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:8px;}
+.meal-time{font-size:10px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.meal-name{font-size:14px;font-weight:500;margin-bottom:6px;}
+.meal-desc{font-size:12px;color:var(--muted);font-weight:300;line-height:1.5;}
+.meal-note{font-size:11px;background:var(--accent-light);color:var(--accent);padding:5px 9px;border-radius:20px;display:inline-block;margin-top:7px;}
+
+.hist-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:11px 13px;margin-bottom:7px;}
+.hist-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.hist-date{font-size:12px;font-weight:500;color:var(--text);min-width:56px;}
+.hist-bar-wrap{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.hist-bar-fill{height:100%;background:var(--accent-mid);border-radius:3px;}
+.hist-pct{font-size:12px;font-weight:500;color:var(--text);min-width:30px;text-align:right;}
+.hist-scores{display:flex;gap:8px;}
+.hist-score{font-size:11px;color:var(--muted);font-weight:300;}
+.hist-score span{font-weight:500;color:var(--text);}
+
+.export-btn{width:calc(100% - 40px);margin:8px 20px;height:42px;background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:var(--r);font-size:13px;font-weight:400;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;}
+.export-btn:active{background:var(--border);}
+
+.empty{text-align:center;padding:48px 24px;color:var(--muted);font-size:13px;font-weight:300;line-height:1.7;}
+
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:6px 0 18px;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;padding:4px 0;}
+.tab-icon{font-size:22px;color:var(--border);transition:color 0.15s;}
+.tab.active .tab-icon{color:var(--accent);}
+.tab-label{font-size:10px;color:var(--muted);}
+.tab.active .tab-label{color:var(--accent);font-weight:500;}
+
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--text);color:white;padding:9px 18px;border-radius:24px;font-size:12px;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;z-index:100;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- PAGINA: VANDAAG -->
+<div id="page-today" class="page active">
+  <div class="header">
+    <div class="header-row">
+      <div class="app-title">Reset Tracker</div>
+      <div class="date-label" id="date-display"></div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar-wrap"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-pct" id="progress-pct">0%</div>
+    </div>
+    <div class="streak-wrap" id="streak-wrap"></div>
+    <div class="streak-label" id="streak-label">Laatste 7 dagen</div>
+  </div>
+
+  <div class="restaurant-bar" id="restaurant-bar" onclick="toggleRestaurant()">
+    <div class="restaurant-bar-text">
+      <div class="restaurant-bar-title">Restaurant vandaag</div>
+      <div class="restaurant-bar-sub">Flex-modus: basisregels tonen</div>
+    </div>
+    <div class="toggle" id="restaurant-toggle"></div>
+  </div>
+  <div class="restaurant-rules" id="restaurant-rules">
+    <div class="restaurant-rule">Traag eten, elke hap minstens 20 keer kauwen</div>
+    <div class="restaurant-rule">Plat water, geen spuitwater</div>
+    <div class="restaurant-rule">Laatste alcohol minstens 2 uur voor het slapengaan</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Ochtend</div>
+    <div class="action-card g" id="act-chia" onclick="toggleAction('chia')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Chia-water</div><div class="ad">Water met chia, eventueel creatine toevoegen</div></div>
+      <span class="abadge bg">darm</span>
+    </div>
+    <div class="action-card" id="act-daglicht" onclick="toggleAction('daglicht')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Daglicht</div><div class="ad">5 min buiten of aan raam binnen 30 min na opstaan</div></div>
+      <span class="abadge bm">energie</span>
+    </div>
+    <div class="action-card" id="act-training" onclick="toggleAction('training', true)">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Training</div><div class="ad">Kettlebell of wandeling — tik aan om te kiezen</div></div>
+      <span class="abadge bm">beweging</span>
+    </div>
+    <div class="training-picker" id="training-picker">
+      <div class="tp-title">Wat heb je gedaan vandaag?</div>
+      <div class="tp-opts">
+        <div class="tp-opt" id="tp-kettlebell" onclick="selectTraining('kettlebell')">
+          <div class="tp-icon">🏋️</div>
+          <div class="tp-label">Kettlebell</div>
+          <div class="tp-sub">30 min, onderlichaam</div>
+        </div>
+        <div class="tp-opt" id="tp-wandeling" onclick="selectTraining('wandeling')">
+          <div class="tp-icon">🚶</div>
+          <div class="tp-label">Wandeling</div>
+          <div class="tp-sub">10 min, ochtend</div>
+        </div>
+        <div class="tp-opt" id="tp-beide" onclick="selectTraining('beide')">
+          <div class="tp-icon">⚡</div>
+          <div class="tp-label">Beide</div>
+          <div class="tp-sub">Uitstekend</div>
+        </div>
+        <div class="tp-opt" id="tp-skip" onclick="selectTraining('skip')">
+          <div class="tp-icon">○</div>
+          <div class="tp-label">Niet gedaan</div>
+          <div class="tp-sub">Gewoon registreren</div>
+        </div>
+      </div>
+      <div class="next-tip" id="next-tip" style="display:none"></div>
+    </div>
+    <div class="action-card g" id="act-ontbijt" onclick="toggleAction('ontbijt', true)">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Post-training maaltijd</div><div class="ad">Tik aan om te kiezen wat je at</div></div>
+      <span class="abadge bg">darm</span>
+    </div>
+    <div class="training-picker" id="ontbijt-picker">
+      <div class="tp-title">Wat heb je gegeten?</div>
+      <div class="tp-opts">
+        <div class="tp-opt" id="ob-shake" onclick="selectMeal('ontbijt','shake')">
+          <div class="tp-icon">🥤</div>
+          <div class="tp-label">Shake</div>
+          <div class="tp-sub">Yoghurt + eiwit</div>
+        </div>
+        <div class="tp-opt" id="ob-eieren" onclick="selectMeal('ontbijt','eieren')">
+          <div class="tp-icon">🥚</div>
+          <div class="tp-label">Eieren</div>
+          <div class="tp-sub">Met zalm of alleen</div>
+        </div>
+        <div class="tp-opt" id="ob-cottage" onclick="selectMeal('ontbijt','cottage')">
+          <div class="tp-icon">🧀</div>
+          <div class="tp-label">Cottage cheese</div>
+          <div class="tp-sub">Met fruit</div>
+        </div>
+        <div class="tp-opt" id="ob-skip" onclick="selectMeal('ontbijt','skip')">
+          <div class="tp-icon">○</div>
+          <div class="tp-label">Niet gedaan</div>
+          <div class="tp-sub">Restaurant of overgeslagen</div>
+        </div>
+      </div>
+      <div class="meal-tip" id="ontbijt-tip" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Middag</div>
+    <div class="action-card" id="act-middagmaal" onclick="toggleAction('middagmaal', true)">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Middagmaaltijd</div><div class="ad">Tik aan om te kiezen wat je at</div></div>
+      <span class="abadge bg">darm</span>
+    </div>
+    <div class="training-picker" id="middag-picker">
+      <div class="tp-title">Gazpacho met... (of andere keuze)</div>
+      <div class="tp-opts">
+        <div class="tp-opt" id="md-sardines" onclick="selectMeal('middag','sardines')">
+          <div class="tp-icon">🐟</div>
+          <div class="tp-label">Sardines</div>
+          <div class="tp-sub">+ gazpacho</div>
+        </div>
+        <div class="tp-opt" id="md-tonijn" onclick="selectMeal('middag','tonijn')">
+          <div class="tp-icon">🥫</div>
+          <div class="tp-label">Tonijn</div>
+          <div class="tp-sub">+ gazpacho</div>
+        </div>
+        <div class="tp-opt" id="md-ei" onclick="selectMeal('middag','ei')">
+          <div class="tp-icon">🥚</div>
+          <div class="tp-label">Ei</div>
+          <div class="tp-sub">+ gazpacho</div>
+        </div>
+        <div class="tp-opt" id="md-cottage" onclick="selectMeal('middag','cottage')">
+          <div class="tp-icon">🧀</div>
+          <div class="tp-label">Cottage cheese</div>
+          <div class="tp-sub">+ gazpacho</div>
+        </div>
+        <div class="tp-opt" id="md-yoghurt" onclick="selectMeal('middag','yoghurt')">
+          <div class="tp-icon">🥛</div>
+          <div class="tp-label">Yoghurt/kefir</div>
+          <div class="tp-sub">Zonder gazpacho</div>
+        </div>
+        <div class="tp-opt" id="md-rest" onclick="selectMeal('middag','restaurant')">
+          <div class="tp-icon">🍽️</div>
+          <div class="tp-label">Restaurant</div>
+          <div class="tp-sub">Flex</div>
+        </div>
+        <div class="tp-opt" id="md-skip" onclick="selectMeal('middag','skip')">
+          <div class="tp-icon">○</div>
+          <div class="tp-label">Overgeslagen</div>
+          <div class="tp-sub"></div>
+        </div>
+      </div>
+      <div class="meal-tip" id="middag-tip" style="display:none"></div>
+    </div>
+    <div class="action-card" id="act-middagwandeling" onclick="toggleAction('middagwandeling', true)">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Wandeling na de middag</div><div class="ad">20 min na een maaltijd — dagelijks doel</div></div>
+      <span class="abadge bm">beweging</span>
+    </div>
+    <div class="training-picker" id="middagwandeling-picker">
+      <div class="tp-title">Wandeling gedaan?</div>
+      <div class="tp-opts">
+        <div class="tp-opt" id="mw-gedaan" onclick="selectMiddagWandeling('gedaan')">
+          <div class="tp-icon">✅</div>
+          <div class="tp-label">Gedaan</div>
+          <div class="tp-sub">20 min na maaltijd</div>
+        </div>
+        <div class="tp-opt" id="mw-skip" onclick="selectMiddagWandeling('skip')">
+          <div class="tp-icon">○</div>
+          <div class="tp-label">Niet gedaan</div>
+          <div class="tp-sub">Gewoon registreren</div>
+        </div>
+      </div>
+    </div>
+    <div class="action-card g" id="act-platwater" onclick="toggleAction('platwater')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Plat water overdag</div><div class="ad">Geen spuitwater — darmherstel</div></div>
+      <span class="abadge bg">darm</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Avond</div>
+    <div class="action-card g" id="act-avondmaal" onclick="toggleAction('avondmaal')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Avondmaaltijd voor 19u30</div><div class="ad">Rustig eten, 20x kauwen per hap</div></div>
+      <span class="abadge bg">darm</span>
+    </div>
+    <div class="action-card s" id="act-ademen" onclick="toggleAction('ademen')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Coherente ademhaling</div><div class="ad">10 min — 5,5 sec in, 5,5 sec uit</div></div>
+      <span class="abadge bs">slaap</span>
+    </div>
+    <div class="action-card s" id="act-alcohol-tijd" onclick="toggleAction('alcohol-tijd')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Laatste alcohol 2u voor bed</div><div class="ad">REM-slaap beschermen</div></div>
+      <span class="abadge bs">slaap</span>
+    </div>
+    <div class="action-card s" id="act-bedtijd" onclick="toggleAction('bedtijd')">
+      <div class="cb"><span class="ck">✓</span></div>
+      <div class="ai"><div class="an">Vast bedtijduur</div><div class="ad">Circadiaans ritme herstellen</div></div>
+      <span class="abadge bs">slaap</span>
+    </div>
+  </div>
+  <div style="height:8px"></div>
+</div>
+
+<!-- PAGINA: SCORES -->
+<div id="page-scores" class="page">
+  <div class="header">
+    <div class="header-row">
+      <div class="app-title">Dagscores</div>
+      <div class="date-label" id="scores-date"></div>
+    </div>
+  </div>
+  <div class="section" style="padding-top:16px">
+    <div class="tracker-card">
+      <span class="tl">Energieniveau vandaag</span>
+      <div class="score-btns" id="score-energie">
+        <button class="sb" onclick="setScore('energie',1)">1</button>
+        <button class="sb" onclick="setScore('energie',2)">2</button>
+        <button class="sb" onclick="setScore('energie',3)">3</button>
+        <button class="sb" onclick="setScore('energie',4)">4</button>
+        <button class="sb" onclick="setScore('energie',5)">5</button>
+      </div>
+    </div>
+    <div class="tracker-card">
+      <span class="tl">Slaapkwaliteit afgelopen nacht</span>
+      <div class="score-btns" id="score-slaap">
+        <button class="sb" onclick="setScore('slaap',1)">1</button>
+        <button class="sb" onclick="setScore('slaap',2)">2</button>
+        <button class="sb" onclick="setScore('slaap',3)">3</button>
+        <button class="sb" onclick="setScore('slaap',4)">4</button>
+        <button class="sb" onclick="setScore('slaap',5)">5</button>
+      </div>
+    </div>
+    <div class="tracker-card">
+      <span class="tl">Alcoholconsumptie (eenheden)</span>
+      <div class="alcohol-row">
+        <button class="cnt-btn" onclick="changeAlcohol(-1)">−</button>
+        <div class="cnt-val" id="alcohol-count">0</div>
+        <button class="cnt-btn" onclick="changeAlcohol(1)">+</button>
+        <div class="cnt-unit">bier / wijn</div>
+      </div>
+    </div>
+    <div class="tracker-card">
+      <span class="tl">Bedtijd vanavond</span>
+      <div class="bedtime-row" id="bedtime-row">
+        <button class="bt-btn" onclick="setBedtime('22:00')">22u</button>
+        <button class="bt-btn" onclick="setBedtime('22:30')">22u30</button>
+        <button class="bt-btn" onclick="setBedtime('23:00')">23u</button>
+        <button class="bt-btn" onclick="setBedtime('23:30')">23u30</button>
+        <button class="bt-btn" onclick="setBedtime('00:00')">00u+</button>
+      </div>
+    </div>
+    <div class="tracker-card">
+      <span class="tl">Notitie (optioneel)</span>
+      <textarea class="note-area" id="note-input" placeholder="Hoe voelde je je vandaag?"></textarea>
+    </div>
+    <button class="save-btn" id="save-btn" onclick="saveDay()">Dag opslaan</button>
+  </div>
+</div>
+
+<!-- PAGINA: MAALTIJDEN -->
+<div id="page-meals" class="page">
+  <div class="header">
+    <div class="header-row">
+      <div class="app-title">Maaltijden</div>
+    </div>
+  </div>
+  <div class="section" style="padding-top:16px">
+
+    <div class="section-title">Ochtend — afwisselend</div>
+    <div class="meal-card">
+      <div class="meal-time">Dag A — Shake</div>
+      <div class="meal-name">Proteïneshake</div>
+      <div class="meal-desc">Yoghurt (vol), eiwitpoeder (wei of plantaardig), vers fruit (banaan, bosvruchten), chia, eventueel lijnzaad. Creatine toevoegen aan de shake.</div>
+      <span class="meal-note">+ creatine in de shake</span>
+    </div>
+    <div class="meal-card">
+      <div class="meal-time">Dag B — Vast</div>
+      <div class="meal-name">Eieren en zalm</div>
+      <div class="meal-desc">Roerei of gepocheerde eieren, gerookte of verse zalm, eventueel cottage cheese of hüttenkäse. Creatine apart innemen met een glas water.</div>
+      <span class="meal-note">+ creatine apart met water</span>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Middag — rotatie</div>
+    <div class="meal-card">
+      <div class="meal-name">Gazpacho + eiwitten</div>
+      <div class="meal-desc">Tomatengazpacho, rode bietengazpacho of groene gazpacho. Combineer met een gekookt eitje, sardines of tonijn uit blik en wat olijfolie.</div>
+    </div>
+    <div class="meal-card">
+      <div class="meal-name">Yoghurt of kefir</div>
+      <div class="meal-desc">Volle yoghurt of kefir met fruit, noten en eventueel een lepel chia. Snel, darmvriendelijk, vullend.</div>
+    </div>
+    <div class="meal-card">
+      <div class="meal-name">Cottage cheese of sardines</div>
+      <div class="meal-desc">Cottage cheese of hüttenkäse met groenten (komkommer, tomaat, rucola). Of sardines/tonijn op een bedje van rucola met citroen en olijfolie.</div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Avond — rotatie</div>
+    <div class="meal-card">
+      <div class="meal-name">Vis met groenten</div>
+      <div class="meal-desc">Zalm, kabeljauw of tonijn. Gegrild of in de oven. Combineer met spinazie, broccoli, courgette of paprika. Eventueel afgekoelde aardappelen of quinoa.</div>
+    </div>
+    <div class="meal-card">
+      <div class="meal-name">Kip of kalkoen met groenten</div>
+      <div class="meal-desc">Gegrild of gebakken. Rucola, champignons, rode biet, wortel of bloemkool. Olijfolie als dressing.</div>
+    </div>
+    <div class="meal-card">
+      <div class="meal-name">Eieren met groenten</div>
+      <div class="meal-desc">Omelet of roerei met spinazie, tomaat, paprika, champignons. Eventueel cottage cheese erbij.</div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Ingrediëntenbibliotheek</div>
+    <div class="ing-group">
+      <div class="ing-group-title">Eiwitten</div>
+      <div class="ing-chips">
+        <span class="ing-chip protein">Eieren</span>
+        <span class="ing-chip protein">Gerookte zalm</span>
+        <span class="ing-chip protein">Verse zalm</span>
+        <span class="ing-chip protein">Sardines</span>
+        <span class="ing-chip protein">Tonijn (blik)</span>
+        <span class="ing-chip protein">Kip</span>
+        <span class="ing-chip protein">Kalkoen</span>
+        <span class="ing-chip protein">Kabeljauw</span>
+        <span class="ing-chip protein">Yoghurt (vol)</span>
+        <span class="ing-chip protein">Kefir</span>
+        <span class="ing-chip protein">Cottage cheese</span>
+        <span class="ing-chip protein">Hüttenkäse</span>
+        <span class="ing-chip protein">Eiwitpoeder</span>
+      </div>
+    </div>
+    <div class="ing-group">
+      <div class="ing-group-title">Groenten</div>
+      <div class="ing-chips">
+        <span class="ing-chip veg">Spinazie</span>
+        <span class="ing-chip veg">Rucola</span>
+        <span class="ing-chip veg">Broccoli</span>
+        <span class="ing-chip veg">Courgette</span>
+        <span class="ing-chip veg">Paprika</span>
+        <span class="ing-chip veg">Tomaat</span>
+        <span class="ing-chip veg">Komkommer</span>
+        <span class="ing-chip veg">Avocado</span>
+        <span class="ing-chip veg">Champignons</span>
+        <span class="ing-chip veg">Rode biet</span>
+        <span class="ing-chip veg">Wortel</span>
+        <span class="ing-chip veg">Bloemkool</span>
+        <span class="ing-chip veg">Witloof</span>
+      </div>
+    </div>
+    <div class="ing-group">
+      <div class="ing-group-title">Trage koolhydraten</div>
+      <div class="ing-chips">
+        <span class="ing-chip carb">Aardappelen (afgekoeld)</span>
+        <span class="ing-chip carb">Zilvervliesrijst</span>
+        <span class="ing-chip carb">Quinoa</span>
+        <span class="ing-chip carb">Havermout</span>
+        <span class="ing-chip carb">Linzen</span>
+        <span class="ing-chip carb">Kikkererwten</span>
+      </div>
+    </div>
+    <div class="ing-group">
+      <div class="ing-group-title">Gezonde vetten</div>
+      <div class="ing-chips">
+        <span class="ing-chip fat">Avocado</span>
+        <span class="ing-chip fat">Olijfolie</span>
+        <span class="ing-chip fat">Noten</span>
+        <span class="ing-chip fat">Chia</span>
+        <span class="ing-chip fat">Lijnzaad</span>
+      </div>
+    </div>
+    <div class="ing-group">
+      <div class="ing-group-title">Darmvriendelijk</div>
+      <div class="ing-chips">
+        <span class="ing-chip gut">Yoghurt</span>
+        <span class="ing-chip gut">Kefir</span>
+        <span class="ing-chip gut">Zuurkool</span>
+        <span class="ing-chip gut">Kimchi</span>
+        <span class="ing-chip gut">Miso</span>
+      </div>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- PAGINA: GESCHIEDENIS -->
+<div id="page-history" class="page">
+  <div class="header">
+    <div class="header-row">
+      <div class="app-title">Geschiedenis</div>
+    </div>
+  </div>
+  <div class="section" style="padding-top:16px">
+    <div id="history-list"></div>
+    <button class="export-btn" onclick="exportData()">Exporteer data (voor coaching)</button>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab active" id="tab-today" onclick="showPage('today')">
+    <span class="tab-icon">◎</span>
+    <span class="tab-label">Vandaag</span>
+  </button>
+  <button class="tab" id="tab-scores" onclick="showPage('scores')">
+    <span class="tab-icon">◈</span>
+    <span class="tab-label">Scores</span>
+  </button>
+  <button class="tab" id="tab-meals" onclick="showPage('meals')">
+    <span class="tab-icon">◇</span>
+    <span class="tab-label">Maaltijden</span>
+  </button>
+  <button class="tab" id="tab-history" onclick="showPage('history')">
+    <span class="tab-icon">◰</span>
+    <span class="tab-label">Geschiedenis</span>
+  </button>
+</div>
+
+<script>
+const ACTIONS = ['chia','daglicht','training','ontbijt','middagmaal','middagwandeling','platwater','avondmaal','ademen','alcohol-tijd','bedtijd'];
+const TODAY = new Date().toISOString().split('T')[0];
+
+const TRAINING_TIPS = {
+  kettlebell: 'Morgen: keuze kettlebell of ochtendwandeling.',
+  wandeling: 'Morgen: kettlebell sessie (30 min, ook onderlichaam).',
+  beide: 'Uitstekend. Morgen: rustige ochtendwandeling als herstel.',
+  skip: 'Geen probleem. Morgen: probeer een korte kettlebell of wandeling.'
+};
+
+const ONTBIJT_LABELS = { shake:'Shake', eieren:'Eieren/zalm', cottage:'Cottage cheese', restaurant:'Restaurant', skip:'Overgeslagen' };
+const MIDDAG_LABELS = { sardines:'Sardines', tonijn:'Tonijn', ei:'Ei', cottage:'Cottage cheese', yoghurt:'Yoghurt/kefir', restaurant:'Restaurant', skip:'Overgeslagen' };
+
+const ONTBIJT_TIPS = {
+  shake: 'Gisteren shake. Vandaag varieer je met eieren of cottage cheese.',
+  eieren: 'Gisteren eieren/zalm. Vandaag probeer je de shake.',
+  cottage: 'Gisteren cottage cheese. Vandaag probeer je eieren of een shake.',
+  restaurant: 'Gisteren restaurant. Vandaag: shake of eieren thuis.',
+  skip: 'Gisteren overgeslagen. Probeer vandaag de post-training maaltijd.'
+};
+
+const MIDDAG_TIPS = {
+  sardines: 'Gisteren sardines. Vandaag varieer je met tonijn of ei.',
+  tonijn: 'Gisteren tonijn. Vandaag varieer je met sardines of cottage cheese.',
+  ei: 'Gisteren ei. Vandaag probeer je sardines of tonijn.',
+  cottage: 'Gisteren cottage cheese. Vandaag probeer je sardines of tonijn.',
+  yoghurt: 'Gisteren yoghurt/kefir. Vandaag probeer je gazpacho met eiwitten.',
+  restaurant: 'Gisteren restaurant. Vandaag: gazpacho met sardines of ei.',
+  skip: 'Gisteren overgeslagen. Probeer vandaag de middagmaaltijd.'
+};
+
+function getState() {
+  const raw = localStorage.getItem('rst_state_' + TODAY);
+  return raw ? JSON.parse(raw) : { checked:{}, training:null, ontbijt:null, middag:null, restaurant:false, energie:0, slaap:0, alcohol:0, bedtime:null, note:'' };
+}
+function saveState(s) { localStorage.setItem('rst_state_' + TODAY, JSON.stringify(s)); }
+function getHistory() { const r = localStorage.getItem('rst_history'); return r ? JSON.parse(r) : {}; }
+function saveHistory(h) { localStorage.setItem('rst_history', JSON.stringify(h)); }
+
+function getYesterdayKey() {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
+
+function toggleAction(id, hasPicker) {
+  if (hasPicker) {
+    const pickerMap = { training:'training-picker', ontbijt:'ontbijt-picker', middagmaal:'middag-picker', middagwandeling:'middagwandeling-picker' };
+    const picker = document.getElementById(pickerMap[id]);
+    if (picker) picker.classList.toggle('open');
+    return;
+  }
+  const s = getState();
+  s.checked[id] = !s.checked[id];
+  saveState(s);
+  render();
+}
+
+function selectMiddagWandeling(choice) {
+  const s = getState();
+  s.middagwandeling = s.middagwandeling === choice ? null : choice;
+  s.checked['middagwandeling'] = choice === 'gedaan' && !!s.middagwandeling;
+  saveState(s);
+  ['gedaan','skip'].forEach(c => {
+    const el = document.getElementById('mw-' + c);
+    if (!el) return;
+    el.classList.remove('sel','sel-skip');
+    if (s.middagwandeling === c) el.classList.add(c === 'skip' ? 'sel-skip' : 'sel');
+  });
+  renderProgress(s);
+  renderStreak();
+}
+
+function selectTraining(type) {
+  const s = getState();
+  s.training = s.training === type ? null : type;
+  s.checked['training'] = !!s.training && type !== 'skip';
+  saveState(s);
+  renderTrainingPicker(s);
+  renderProgress(s);
+  renderStreak();
+}
+
+function selectMeal(meal, choice) {
+  const s = getState();
+  const key = meal === 'ontbijt' ? 'ontbijt' : 'middag';
+  s[key] = s[key] === choice ? null : choice;
+  s.checked[meal === 'ontbijt' ? 'ontbijt' : 'middagmaal'] = !!s[key] && choice !== 'skip';
+  saveState(s);
+  renderMealPicker(meal, s);
+  renderProgress(s);
+  renderStreak();
+}
+
+function renderTrainingPicker(s) {
+  ['kettlebell','wandeling','beide','skip'].forEach(t => {
+    const el = document.getElementById('tp-' + t);
+    if (!el) return;
+    el.classList.remove('sel','sel-skip');
+    if (s.training === t) el.classList.add(t === 'skip' ? 'sel-skip' : 'sel');
+  });
+  const tip = document.getElementById('next-tip');
+  if (s.training) { tip.textContent = TRAINING_TIPS[s.training]; tip.style.display = 'block'; }
+  else tip.style.display = 'none';
+}
+
+function renderMealPicker(meal, s) {
+  const isOntbijt = meal === 'ontbijt';
+  const key = isOntbijt ? 'ontbijt' : 'middag';
+  const prefix = isOntbijt ? 'ob' : 'md';
+  const opts = isOntbijt
+    ? ['shake','eieren','cottage','rest','skip']
+    : ['sardines','tonijn','ei','cottage','yoghurt','rest','skip'];
+  const storeKeys = isOntbijt
+    ? ['shake','eieren','cottage','restaurant','skip']
+    : ['sardines','tonijn','ei','cottage','yoghurt','restaurant','skip'];
+  opts.forEach((o, i) => {
+    const el = document.getElementById(prefix + '-' + o);
+    if (!el) return;
+    el.classList.remove('sel','sel-skip','sel-rest');
+    const sk = storeKeys[i];
+    if (s[key] === sk) {
+      if (sk === 'skip') el.classList.add('sel-skip');
+      else if (sk === 'restaurant') el.classList.add('sel-rest');
+      else el.classList.add('sel');
+    }
+  });
+  const tipEl = document.getElementById(key + '-tip');
+  if (!tipEl) return;
+  const h = getHistory();
+  const yKey = getYesterdayKey();
+  const yData = h[yKey];
+  const yChoice = yData ? yData[key] : null;
+  const tips = isOntbijt ? ONTBIJT_TIPS : MIDDAG_TIPS;
+  if (yChoice && tips[yChoice]) { tipEl.textContent = tips[yChoice]; tipEl.style.display = 'block'; }
+  else tipEl.style.display = 'none';
+}
+
+function toggleRestaurant() {
+  const s = getState();
+  s.restaurant = !s.restaurant;
+  saveState(s);
+  document.getElementById('restaurant-bar').classList.toggle('on', s.restaurant);
+  document.getElementById('restaurant-toggle').classList.toggle('on', s.restaurant);
+  document.getElementById('restaurant-rules').classList.toggle('show', s.restaurant);
+}
+
+function setScore(type, val) {
+  const s = getState();
+  s[type] = s[type] === val ? 0 : val;
+  saveState(s);
+  renderScoreBtns(type, s[type]);
+}
+
+function renderScoreBtns(type, val) {
+  const c = document.getElementById('score-' + type);
+  if (!c) return;
+  c.querySelectorAll('.sb').forEach((btn, i) => {
+    btn.className = 'sb' + (val === i+1 ? ' a'+(i+1) : '');
+  });
+}
+
+function changeAlcohol(delta) {
+  const s = getState();
+  s.alcohol = Math.max(0, (s.alcohol||0) + delta);
+  saveState(s);
+  document.getElementById('alcohol-count').textContent = s.alcohol;
+}
+
+function setBedtime(t) {
+  const s = getState();
+  s.bedtime = s.bedtime === t ? null : t;
+  saveState(s);
+  renderBedtimeBtns(s.bedtime);
+}
+
+function renderBedtimeBtns(val) {
+  const times = ['22:00','22:30','23:00','23:30','00:00'];
+  document.querySelectorAll('.bt-btn').forEach((btn,i) => btn.classList.toggle('sel', times[i]===val));
+}
+
+function renderProgress(s) {
+  const done = ACTIONS.filter(a => s.checked[a]).length;
+  const pct = Math.round((done/ACTIONS.length)*100);
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-pct').textContent = pct+'%';
+}
+
+function renderStreak() {
+  const h = getHistory();
+  const wrap = document.getElementById('streak-wrap');
+  wrap.innerHTML = '';
+  for (let i=6; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().split('T')[0];
+    const dot = document.createElement('div');
+    dot.className = 'streak-dot';
+    if (key === TODAY) {
+      const s = getState();
+      const pct = ACTIONS.filter(a=>s.checked[a]).length / ACTIONS.length;
+      if (pct>=0.8) dot.classList.add('full');
+      else if (pct>0) dot.classList.add('partial');
+    } else if (h[key]) {
+      const pct = h[key].pct||0;
+      if (pct>=80) dot.classList.add('full');
+      else if (pct>0) dot.classList.add('partial');
+    }
+    wrap.appendChild(dot);
+  }
+}
+
+function render() {
+  const s = getState();
+  ACTIONS.forEach(id => {
+    const card = document.getElementById('act-'+id);
+    if (card) card.classList.toggle('checked', !!s.checked[id]);
+  });
+  renderProgress(s);
+  renderStreak();
+  renderTrainingPicker(s);
+  renderMealPicker('ontbijt', s);
+  renderMealPicker('middag', s);
+  ['gedaan','skip'].forEach(c => {
+    const el = document.getElementById('mw-' + c);
+    if (!el) return;
+    el.classList.remove('sel','sel-skip');
+    if (s.middagwandeling === c) el.classList.add(c === 'skip' ? 'sel-skip' : 'sel');
+  });
+  renderScoreBtns('energie', s.energie);
+  renderScoreBtns('slaap', s.slaap);
+  document.getElementById('alcohol-count').textContent = s.alcohol||0;
+  renderBedtimeBtns(s.bedtime);
+  const noteEl = document.getElementById('note-input');
+  if (noteEl) noteEl.value = s.note||'';
+  document.getElementById('restaurant-bar').classList.toggle('on', !!s.restaurant);
+  document.getElementById('restaurant-toggle').classList.toggle('on', !!s.restaurant);
+  document.getElementById('restaurant-rules').classList.toggle('show', !!s.restaurant);
+}
+
+function saveDay() {
+  const s = getState();
+  const noteEl = document.getElementById('note-input');
+  if (noteEl) s.note = noteEl.value;
+  s.pct = Math.round((ACTIONS.filter(a=>s.checked[a]).length/ACTIONS.length)*100);
+  saveState(s);
+  const h = getHistory();
+  h[TODAY] = { pct:s.pct, energie:s.energie, slaap:s.slaap, alcohol:s.alcohol, bedtime:s.bedtime, note:s.note, training:s.training, ontbijt:s.ontbijt, middag:s.middag, middagwandeling:s.middagwandeling };
+  saveHistory(h);
+  const btn = document.getElementById('save-btn');
+  btn.textContent = 'Opgeslagen ✓'; btn.classList.add('saved');
+  setTimeout(()=>{ btn.textContent='Dag opslaan'; btn.classList.remove('saved'); }, 2000);
+  showToast('Dag opgeslagen');
+  renderHistory();
+}
+
+function renderHistory() {
+  const h = getHistory();
+  const list = document.getElementById('history-list');
+  if (!list) return;
+  const keys = Object.keys(h).sort().reverse();
+  if (!keys.length) { list.innerHTML='<div class="empty">Nog geen opgeslagen dagen.<br>Vink acties aan en sla op via Scores.</div>'; return; }
+  const trainingIcons = { kettlebell:'🏋️', wandeling:'🚶', beide:'⚡', skip:'○' };
+  list.innerHTML = keys.map(k => {
+    const d = h[k];
+    const label = new Date(k).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
+    const pct = d.pct||0;
+    const ti = d.training ? (trainingIcons[d.training]||'') : '';
+    const ob = d.ontbijt ? (ONTBIJT_LABELS[d.ontbijt]||'') : '';
+    const md = d.middag ? (MIDDAG_LABELS[d.middag]||'') : '';
+    return `<div class="hist-item">
+      <div class="hist-row">
+        <div class="hist-date">${label}</div>
+        <div class="hist-bar-wrap"><div class="hist-bar-fill" style="width:${pct}%"></div></div>
+        <div class="hist-pct">${pct}%</div>
+      </div>
+      <div class="hist-scores">
+        <div class="hist-score">⚡ <span>${d.energie||'—'}</span></div>
+        <div class="hist-score">🌙 <span>${d.slaap||'—'}</span></div>
+        <div class="hist-score">🍺 <span>${d.alcohol??'—'}</span></div>
+        ${ti ? `<div class="hist-score">${ti} <span>${d.training}</span></div>` : ''}
+      </div>
+      ${ob||md ? `<div style="font-size:11px;color:var(--muted);margin-top:5px;font-weight:300">${ob ? '🍳 '+ob : ''} ${md ? '· 🥣 '+md : ''}</div>` : ''}
+      ${d.note ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;font-weight:300;font-style:italic">"${d.note}"</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function exportData() {
+  const h = getHistory();
+  const lines = ['Reset Tracker Export','===================',''];
+  const keys = Object.keys(h).sort();
+  if (!keys.length) { showToast('Nog geen data om te exporteren'); return; }
+  keys.forEach(k => {
+    const d = h[k];
+    const date = new Date(k).toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+    lines.push(date);
+    lines.push(`  Acties: ${d.pct}%`);
+    lines.push(`  Energie: ${d.energie||'—'}/5 | Slaap: ${d.slaap||'—'}/5 | Alcohol: ${d.alcohol??'—'}`);
+    if (d.training) lines.push(`  Training: ${d.training}`);
+    if (d.middagwandeling) lines.push(`  Middagwandeling: ${d.middagwandeling}`);
+    if (d.ontbijt) lines.push(`  Ochtend: ${ONTBIJT_LABELS[d.ontbijt]||d.ontbijt}`);
+    if (d.middag) lines.push(`  Middag: ${MIDDAG_LABELS[d.middag]||d.middag}`);
+    if (d.bedtime) lines.push(`  Bedtijd: ${d.bedtime}`);
+    if (d.note) lines.push(`  Notitie: ${d.note}`);
+    lines.push('');
+  });
+  const text = lines.join('\n');
+  if (navigator.share) navigator.share({title:'Reset Tracker data',text}).catch(()=>copyToClipboard(text));
+  else copyToClipboard(text);
+}
+
+function copyToClipboard(text) {
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(()=>showToast('Data gekopieerd naar klembord'));
+  else {
+    const ta = document.createElement('textarea');
+    ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Data gekopieerd naar klembord');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='history') renderHistory();
+}
+
+function initDate() {
+  const now = new Date();
+  const opts = {weekday:'long',day:'numeric',month:'long'};
+  const label = now.toLocaleDateString('nl-BE',opts);
+  document.getElementById('date-display').textContent = label;
+  const sd = document.getElementById('scores-date');
+  if (sd) sd.textContent = label;
+}
+
+initDate();
+render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
